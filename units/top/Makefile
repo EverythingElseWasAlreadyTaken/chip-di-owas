@@ -138,6 +138,26 @@ sim_asic: vhdl_to_verilog
 	@cat sim_asic.icarus.log
 	@grep 'TB: Simulation successful!' sim_asic.icarus.log
 
+# Crossbar power-up test: patched verilog-axi without init values, every flop
+# starts at a random value (one Verilator build, AXI_XBAR_SEEDS power-ups).
+AXI_XBAR_SEEDS ?= 20
+AXI_XBAR_RTL = $(addprefix ../../vendor/verilog-axi/rtl/, axi_crossbar.v axi_crossbar_addr.v \
+	axi_crossbar_rd.v axi_crossbar_wr.v axi_register_rd.v axi_register_wr.v arbiter.v \
+	priority_encoder.v axi_ram.v)
+
+sim_axi_crossbar: patch
+	@rm -rf obj_axi_crossbar
+	verilator --binary --timing -Wno-fatal -Wno-lint -Wno-style \
+		--x-initial unique --x-assign unique \
+		--Mdir obj_axi_crossbar --top-module axi_crossbar_tb -o axi_crossbar_tb \
+		src/sim/axi_crossbar_tb.v $(AXI_XBAR_RTL) > sim_axi_crossbar.build.log
+	@for s in $$(seq 1 $(AXI_XBAR_SEEDS)); do \
+		obj_axi_crossbar/axi_crossbar_tb +verilator+rand+reset+2 +verilator+seed+$$s \
+			> sim_axi_crossbar.seed$$s.log 2>&1 \
+			|| { echo "power-up seed $$s FAILED:"; tail -n 5 sim_axi_crossbar.seed$$s.log; exit 1; }; \
+	done
+	@echo "axi_crossbar_tb: all $(AXI_XBAR_SEEDS) power-up seeds passed"
+
 # =============================
 # = General helpers and tools =
 # =============================
@@ -161,6 +181,7 @@ help:
 	@echo "Simulation targets:"
 	@echo " sim_fpga        - run the default testbench (for FPGA/plain RTL techn)"
 	@echo " sim_asic        - run the default testbench (for ASIC)"
+	@echo " sim_axi_crossbar - crossbar power-up test (random flop init, AXI_XBAR_SEEDS runs)"
 	@echo ""
 	@echo "FPGA emulation targets (Vivado):"
 	@echo " fpga_project    - (re-)create Vivado project"
@@ -194,3 +215,4 @@ clean: fpga_clean
 	make -C ../BHsensorIF clean
 	make -C ../dc_camera_if clean
 	rm -f *.log *.sim
+	rm -rf obj_axi_crossbar

@@ -57,6 +57,15 @@ try {
 						}
 					}
 				}
+				stage("AXI crossbar power-up test (top)") {
+					onSlurmResource(partition: "batch", "cpus-per-task": "2", mem: "4G") {
+						inSingularity(image: getOWASContainer()) {
+							dir("units/top") {
+								jesh("make sim_axi_crossbar")
+							}
+						}
+					}
+				}
 				stage("Archive Results") {
 					runOnSlave(label: "frontend") {
 						//archiveArtifacts("rundirs/librelane_top/RUN_*/*-magic-streamout/diowas_top_pads.magic.gds")
