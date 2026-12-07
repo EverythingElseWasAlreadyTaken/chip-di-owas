@@ -138,14 +138,14 @@ sim_asic: vhdl_to_verilog
 	@cat sim_asic.icarus.log
 	@grep 'TB: Simulation successful!' sim_asic.icarus.log
 
-# Crossbar power-up test: patched verilog-axi without init values, every flop
+# Crossbar power-up test: vendored verilog-axi has no init values, every flop
 # starts at a random value (one Verilator build, AXI_XBAR_SEEDS power-ups).
 AXI_XBAR_SEEDS ?= 20
 AXI_XBAR_RTL = $(addprefix ../../vendor/verilog-axi/rtl/, axi_crossbar.v axi_crossbar_addr.v \
 	axi_crossbar_rd.v axi_crossbar_wr.v axi_register_rd.v axi_register_wr.v arbiter.v \
 	priority_encoder.v axi_ram.v)
 
-sim_axi_crossbar: patch
+sim_axi_crossbar:
 	@rm -rf obj_axi_crossbar
 	verilator --binary --timing -Wno-fatal -Wno-lint -Wno-style \
 		--x-initial unique --x-assign unique \
@@ -170,7 +170,6 @@ help:
 	@echo " help            - show this text"
 	@echo " info            - show configuration/variables"
 	@echo " clean           - remove all local build artifacts"
-	@echo " patch           - apply submodule patches"
 	@echo ""
 	@echo "RTL targets:"
 	@echo " vhdl_to_verilog - convert VHDL core files to a single Verilog module"
@@ -201,12 +200,6 @@ info:
 	@echo "RTL_BHORIZON    = $(RTL_BHORIZON)"
 	@echo "RTL_DCVISION    = $(RTL_DCVISION)"
 	@echo "RTL_TOP         = $(RTL_TOP)"
-
-patch:
-	@echo "Patching submodules..."
-	@git -C ../../vendor/verilog-axi apply --reverse --check $(CURDIR)/verilog-axi.patch 2>/dev/null || \
-		git -C ../../vendor/verilog-axi apply $(CURDIR)/verilog-axi.patch
-	@touch patch
 
 clean: fpga_clean
 	make -C ../core_complex clean

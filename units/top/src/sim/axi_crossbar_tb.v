@@ -1,5 +1,5 @@
-// DI-OWAS: power-up test for the system AXI crossbar (vendor/verilog-axi with
-// units/top/verilog-axi.patch applied, which removes all register init values).
+// DI-OWAS: power-up test for the system AXI crossbar (vendor/verilog-axi, whose
+// registers have no init values: ASIC flops get their value from reset only).
 //
 // The crossbar is configured like the one in diowas_top.v (5x5, all register
 // slices bypassed, 1 thread / 1 outstanding transaction per port, ID widths

@@ -48,15 +48,6 @@ try {
 						//}
 					}
 				}
-				stage("Patch (top)") {
-					onSlurmResource(partition: "batch", "cpus-per-task": "2", mem: "4G") {
-						inSingularity(image: getOWASContainer()) {
-							dir("units/top") {
-								jesh("make patch")
-							}
-						}
-					}
-				}
 				stage("AXI crossbar power-up test (top)") {
 					onSlurmResource(partition: "batch", "cpus-per-task": "2", mem: "4G") {
 						inSingularity(image: getOWASContainer()) {
