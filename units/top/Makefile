@@ -138,14 +138,22 @@ sim_asic: vhdl_to_verilog
 	@cat sim_asic.icarus.log
 	@grep 'TB: Simulation successful!' sim_asic.icarus.log
 
-# Crossbar power-up test: vendored verilog-axi has no init values, every flop
-# starts at a random value (one Verilator build, AXI_XBAR_SEEDS power-ups).
+# Crossbar power-up test (vendored verilog-axi has no init values).
+# sim_axi_crossbar (CI): Icarus, unreset flops start as X.
+# sim_axi_crossbar_rand: Verilator, every flop starts at a random value
+# (one build, AXI_XBAR_SEEDS power-ups); also catches unreset state that
+# Icarus resolves optimistically (an X `if` condition takes the else branch).
 AXI_XBAR_SEEDS ?= 20
 AXI_XBAR_RTL = $(addprefix ../../vendor/verilog-axi/rtl/, axi_crossbar.v axi_crossbar_addr.v \
 	axi_crossbar_rd.v axi_crossbar_wr.v axi_register_rd.v axi_register_wr.v arbiter.v \
 	priority_encoder.v axi_ram.v)
 
 sim_axi_crossbar:
+	@iverilog -g2012 -s axi_crossbar_tb -o sim_axi_crossbar.icarus.sim src/sim/axi_crossbar_tb.v $(AXI_XBAR_RTL)
+	@vvp -n sim_axi_crossbar.icarus.sim > sim_axi_crossbar.icarus.log 2>&1 || { tail -n 8 sim_axi_crossbar.icarus.log; exit 1; }
+	@grep 'TB: PASSED' sim_axi_crossbar.icarus.log
+
+sim_axi_crossbar_rand:
 	@[ "$(AXI_XBAR_SEEDS)" -ge 1 ] 2>/dev/null || { echo "AXI_XBAR_SEEDS must be a positive integer"; exit 1; }
 	@rm -rf obj_axi_crossbar
 	verilator --binary --timing -Wno-fatal -Wno-lint -Wno-style \
@@ -181,7 +189,8 @@ help:
 	@echo "Simulation targets:"
 	@echo " sim_fpga        - run the default testbench (for FPGA/plain RTL techn)"
 	@echo " sim_asic        - run the default testbench (for ASIC)"
-	@echo " sim_axi_crossbar - crossbar power-up test (random flop init, AXI_XBAR_SEEDS runs)"
+	@echo " sim_axi_crossbar - crossbar power-up test (Icarus, unreset flops are X)"
+	@echo " sim_axi_crossbar_rand - same with random flop init (Verilator, AXI_XBAR_SEEDS runs)"
 	@echo ""
 	@echo "FPGA emulation targets (Vivado):"
 	@echo " fpga_project    - (re-)create Vivado project"
