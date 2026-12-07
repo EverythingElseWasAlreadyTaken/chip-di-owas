@@ -146,6 +146,7 @@ AXI_XBAR_RTL = $(addprefix ../../vendor/verilog-axi/rtl/, axi_crossbar.v axi_cro
 	priority_encoder.v axi_ram.v)
 
 sim_axi_crossbar:
+	@[ "$(AXI_XBAR_SEEDS)" -ge 1 ] 2>/dev/null || { echo "AXI_XBAR_SEEDS must be a positive integer"; exit 1; }
 	@rm -rf obj_axi_crossbar
 	verilator --binary --timing -Wno-fatal -Wno-lint -Wno-style \
 		--x-initial unique --x-assign unique \
